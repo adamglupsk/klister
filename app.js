@@ -1,0 +1,35 @@
+const $=id=>document.getElementById(id);
+const colors=['#ffe58a','#ff9fb2','#a9e77d','#8fd5ff','#c6a5ff','#ffb47c','#ee83df'];
+const key='stickyboard-v1';
+let notes=[], token='', gist=localStorage.getItem('stickyboard-gist')||'', highest=1, busy=false;
+try{notes=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
+const single=new URLSearchParams(location.search).get('note');
+if(single)document.body.classList.add('single');
+const stamp=()=>Date.now();
+function save(){localStorage.setItem(key,JSON.stringify(notes));$('status').textContent='Sparat lokalt';$('count').textContent=notes.filter(n=>!n.deleted).length+' lappar'}
+function change(n){n.updated=Math.max(stamp(),(n.updated||0)+1);save()}
+function create(){let i=notes.filter(n=>!n.deleted).length;let width=innerWidth<600?175:220;let n={id:crypto.randomUUID(),text:'',color:colors[i%colors.length],x:Math.max(8,Math.min(innerWidth-width-8,20+(i*53)%Math.max(30,innerWidth-width-30))),y:85+(i*47)%Math.max(80,innerHeight-280),z:++highest,updated:stamp()};notes.push(n);save();render();document.querySelector('[data-id="'+n.id+'"] textarea')?.focus()}
+function render(){const b=$('board');b.replaceChildren();highest=Math.max(1,...notes.map(n=>n.z||1));let visible=notes.filter(n=>!n.deleted&&(!single||n.id===single));if(single&&!visible.length){b.textContent='Lappen finns inte på den här enheten.';return}
+for(const n of visible){let el=document.createElement('article');el.className='note';el.dataset.id=n.id;Object.assign(el.style,{left:n.x+'px',top:n.y+'px',zIndex:n.z||1,background:n.color});if(n.w&&!single)el.style.width=n.w+'px';if(n.h&&!single)el.style.height=n.h+'px';
+let bar=document.createElement('div');bar.className='bar';bar.innerHTML='<span class="grip">⠿</span><div class="actions"></div>';let actions=bar.querySelector('.actions');
+function action(label,title,fn){let btn=document.createElement('button');btn.textContent=label;btn.title=title;btn.setAttribute('aria-label',title);btn.onclick=e=>{e.stopPropagation();fn()};actions.append(btn)}
+action('◉','Byt färg',()=>{let old=el.querySelector('.palette');if(old){old.remove();return}let p=document.createElement('div');p.className='palette';for(let c of colors){let s=document.createElement('button');s.style.background=c;s.title=c;s.onclick=()=>{n.color=c;el.style.background=c;p.remove();change(n)};p.append(s)}el.append(p)});
+if(!single)action('↗','Öppna i eget fönster',()=>window.open(location.pathname+'?note='+encodeURIComponent(n.id),'sticky-'+n.id,'popup,width=300,height=270'));
+action('×','Ta bort lapp',()=>{n.deleted=true;change(n);render();$('status').textContent='Lapp borttagen · ångra';$('status').style.cursor='pointer';$('status').onclick=()=>{n.deleted=false;change(n);render();$('status').onclick=null}});
+let area=document.createElement('textarea');area.value=n.text;area.placeholder='Skriv en anteckning…';area.setAttribute('aria-label','Anteckning');area.oninput=()=>{n.text=area.value;change(n)};
+el.append(bar,area);b.append(el);
+el.addEventListener('pointerdown',()=>{if(n.z!==highest){n.z=++highest;el.style.zIndex=n.z;change(n)}});
+bar.addEventListener('pointerdown',e=>{if(single||e.target.closest('button'))return; e.preventDefault();bar.setPointerCapture(e.pointerId);let sx=e.clientX,sy=e.clientY,x=n.x,y=n.y;bar.onpointermove=v=>{n.x=Math.max(0,Math.min($('board').clientWidth-50,x+v.clientX-sx));n.y=Math.max(42,y+v.clientY-sy);el.style.left=n.x+'px';el.style.top=n.y+'px'};bar.onpointerup=bar.onpointercancel=()=>{bar.onpointermove=null;change(n)}});
+if(!single&&typeof ResizeObserver!=='undefined'){let ro=new ResizeObserver(()=>{let w=el.offsetWidth,h=el.offsetHeight;if(w&&h&&(n.w!==w||n.h!==h)){n.w=w;n.h=h;change(n)}});ro.observe(el)}
+}}
+$('add').onclick=create;
+window.addEventListener('storage',e=>{if(e.key===key){notes=JSON.parse(e.newValue||'[]');render();save()}});
+function merge(a,b){let map=new Map();for(let n of [...a,...b]){if(!n||typeof n.id!=='string'||!Number.isFinite(n.updated))continue;let prev=map.get(n.id);if(!prev||n.updated>prev.updated)map.set(n.id,n)}return [...map.values()]}
+$('settings').onclick=()=>{$('token').value=token;$('gist').value=gist;$('prefs').showModal()};
+$('savePrefs').onclick=()=>{token=$('token').value.trim();gist=$('gist').value.trim();if(gist&&!/^[a-f0-9]+$/i.test(gist)){$('gist').setCustomValidity('Ange ett giltigt Gist-ID');$('gist').reportValidity();return}$('gist').setCustomValidity('');localStorage.setItem('stickyboard-gist',gist);$('prefs').close();$('status').textContent='Inställningar sparade'};
+$('gist').oninput=()=>$('gist').setCustomValidity('');
+async function api(path,method='GET',body){let r=await fetch('https://api.github.com'+path,{method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('GitHub svarade '+r.status);return r.json()}
+$('sync').onclick=async()=>{if(busy)return;if(!token){$('settings').click();return}busy=true;$('status').textContent='Synkar…';try{let remote=[];if(gist){let g=await api('/gists/'+gist);let f=g.files['stickyboard.json'];if(!f)throw Error('Gisten saknar stickyboard.json');if(f.truncated)throw Error('Gist-filen är för stor');remote=JSON.parse(f.content);if(!Array.isArray(remote))throw Error('Ogiltig Gist-fil')}let merged=merge(notes,remote);let body={files:{'stickyboard.json':{content:JSON.stringify(merged)}}};let result= gist?await api('/gists/'+gist,'PATCH',body):await api('/gists','POST',{...body,description:'StickyBoard',public:false});gist=result.id;localStorage.setItem('stickyboard-gist',gist);notes=merge(notes,merged);save();render();$('status').textContent='Synkat med GitHub'}catch(e){$('status').textContent='Synk misslyckades: '+e.message}finally{busy=false}};
+$('export').onclick=()=>{let url=URL.createObjectURL(new Blob([JSON.stringify(notes,null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='stickyboard.json';a.click();URL.revokeObjectURL(url)};
+$('import').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data))throw Error();notes=merge(notes,data);save();render();$('status').textContent='Importerat';$('prefs').close()}catch{$('status').textContent='Kunde inte läsa filen'}};
+save();render();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
