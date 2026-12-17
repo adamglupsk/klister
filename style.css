@@ -97,3 +97,19 @@ button,.import{font-family:inherit}
 .note .actions{display:flex;align-items:baseline}
 .note .actions button{line-height:1!important}
 #mobileNav button{height:auto;width:auto}
+/* One size for every text element, including inherited and generated text. */
+*,*::before,*::after{
+  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif!important;
+  font-size:24px!important;
+  font-weight:400!important;
+  line-height:1.2!important;
+}
+::placeholder{font:400 24px/1.2 "Helvetica Neue",Helvetica,Arial,sans-serif!important}
+/* Pointer interactions do not change the visual treatment. */
+html{-webkit-tap-highlight-color:transparent}
+button:hover,button:active,.import:hover{filter:none}
+button:active,.import:active,.context-item:active{background:transparent}
+button:focus:not(:focus-visible),.context-item:focus:not(:focus-visible){outline:none}
+.note:focus-within{box-shadow:0 2px 6px #49352535}
+.context-item:hover,.context-item:focus{background:transparent;color:inherit}
+.context-item:focus-visible,button:focus-visible{outline:1px solid currentColor;outline-offset:2px}
