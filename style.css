@@ -25,4 +25,4 @@ dialog button,.import,dialog input:not([type=file]){border-radius:0;background:t
 .single .note{box-shadow:none}
 @media(max-width:600px){header{padding:16px}.brand strong{font-size:30px}.tools button{font-size:19px}#add{left:12px;bottom:20px}}
 
-.note{background-image:linear-gradient(#bcb1a244,#bcb1a244)}
+.note,.note textarea,.actions button{color:#211526}

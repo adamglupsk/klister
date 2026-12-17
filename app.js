@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const colors=['#ffe58a','#ff9fb2','#a9e77d','#8fd5ff','#c6a5ff','#ffb47c','#ee83df'];
+const colors=['#ff3000','#f000bf','#a238ff','#1bf43c'];
 const key='stickyboard-v1';
 let notes=[], token='', gist=localStorage.getItem('stickyboard-gist')||'', highest=1, busy=false;
 try{notes=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
