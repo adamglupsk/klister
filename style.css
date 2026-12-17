@@ -81,3 +81,19 @@ dialog .hint{color:var(--drawer-fg)}
 .context-item:hover,.context-item:focus{background:var(--drawer-fg);color:var(--drawer-bg)}
 .note textarea{letter-spacing:-.005em}
 @media(min-width:601px){header,#add{display:none!important}}
+/* One type size and a shared baseline throughout the web interface. */
+body,button,input,textarea,select,dialog,dialog h2,dialog p,dialog label,
+.context-menu,.context-item,#status,#add,#mobileNav button,.note textarea,
+.note .actions button,.tools button,.import,.hint,.grip{
+  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif!important;
+  font-size:24px!important;
+  font-weight:400!important;
+  line-height:1.2!important;
+  vertical-align:baseline;
+}
+header,.tools,#mobileNav,.bar,.actions,.remember{align-items:baseline}
+button,.import{font-family:inherit}
+.note .bar{height:32px}
+.note .actions{display:flex;align-items:baseline}
+.note .actions button{line-height:1!important}
+#mobileNav button{height:auto;width:auto}
