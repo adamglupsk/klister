@@ -113,3 +113,20 @@ button:focus:not(:focus-visible),.context-item:focus:not(:focus-visible){outline
 .note:focus-within{box-shadow:0 2px 6px #49352535}
 .context-item:hover,.context-item:focus{background:transparent;color:inherit}
 .context-item:focus-visible,button:focus-visible{outline:1px solid currentColor;outline-offset:2px}
+
+/* The footer shares one baseline between the status and add. */
+footer{
+  display:flex;align-items:baseline;justify-content:space-between;
+  padding:0 30px 28px;background:none;pointer-events:none;
+}
+footer #status{font-size:12px!important;line-height:1.2!important}
+footer #add{
+  display:block!important;position:static;pointer-events:auto;
+  width:auto;height:auto;margin:0;padding:0;
+  font-size:24px!important;line-height:1.2!important;color:var(--fg);
+  background:none;border:0;box-shadow:none;
+}
+@media(max-width:600px){
+  footer{padding:0 16px 22px}
+  #mobileNav{bottom:62px;left:50%;right:auto;transform:translateX(-50%)}
+}
