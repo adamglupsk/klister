@@ -25,11 +25,46 @@ if(!single&&typeof ResizeObserver!=='undefined'){let ro=new ResizeObserver(()=>{
 $('add').onclick=create;
 window.addEventListener('storage',e=>{if(e.key===key){notes=JSON.parse(e.newValue||'[]');render();save()}});
 function merge(a,b){let map=new Map();for(let n of [...a,...b]){if(!n||typeof n.id!=='string'||!Number.isFinite(n.updated))continue;let prev=map.get(n.id);if(!prev||n.updated>prev.updated)map.set(n.id,n)}return [...map.values()]}
-$('settings').onclick=()=>{$('token').value=token;$('gist').value=gist;$('prefs').showModal()};
-$('savePrefs').onclick=()=>{token=$('token').value.trim();gist=$('gist').value.trim();if(gist&&!/^[a-f0-9]+$/i.test(gist)){$('gist').setCustomValidity('Ange ett giltigt Gist-ID');$('gist').reportValidity();return}$('gist').setCustomValidity('');localStorage.setItem('stickyboard-gist',gist);$('prefs').close();$('status').textContent='Inställningar sparade'};
+// Keep the encryption key non-exportable and the token ciphertext in IndexedDB.
+function vaultDB(){return new Promise((resolve,reject)=>{
+  let r=indexedDB.open('klister-vault',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('vault');
+  r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+})}
+async function vaultGet(key){let db=await vaultDB();return new Promise((resolve,reject)=>{
+  let tx=db.transaction('vault','readonly'),r=tx.objectStore('vault').get(key);
+  r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);tx.oncomplete=()=>db.close();
+})}
+async function vaultPut(key,value){let db=await vaultDB();return new Promise((resolve,reject)=>{
+  let tx=db.transaction('vault','readwrite'),store=tx.objectStore('vault');
+  if(value===undefined)store.delete(key);else store.put(value,key);
+  tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)};
+})}
+async function rememberToken(value){
+  if(!value){await vaultPut('token');await vaultPut('key');return}
+  let k=await vaultGet('key');
+  if(!k){k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);await vaultPut('key',k)}
+  let iv=crypto.getRandomValues(new Uint8Array(12));
+  let data=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(value));
+  await vaultPut('token',{iv,data});
+}
+let vaultReady=(async()=>{try{
+  let saved=await vaultGet('token'),k=await vaultGet('key');
+  if(saved&&k){let raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:saved.iv},k,saved.data);token=new TextDecoder().decode(raw)}
+}catch{}})();
+$('settings').onclick=async()=>{await vaultReady;$('token').value=token;$('gist').value=gist;$('prefs').showModal()};
+$('savePrefs').onclick=async()=>{
+  let nextGist=$('gist').value.trim(),nextToken=$('token').value.trim();
+  if(nextGist&&!/^[a-f0-9]+$/i.test(nextGist)){$('gist').setCustomValidity('Ange ett giltigt Gist-ID');$('gist').reportValidity();return}
+  try{await rememberToken($('remember').checked?nextToken:'')}catch{
+    alert('Webbläsaren kunde inte spara token. Avmarkera Kom ihåg och försök igen.');return
+  }
+  token=nextToken;gist=nextGist;$('gist').setCustomValidity('');
+  localStorage.setItem('stickyboard-gist',gist);$('prefs').close();$('status').textContent='Inställningar sparade';
+};
 $('gist').oninput=()=>$('gist').setCustomValidity('');
 async function api(path,method='GET',body){let r=await fetch('https://api.github.com'+path,{method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('GitHub svarade '+r.status);return r.json()}
-$('sync').onclick=async()=>{if(busy)return;if(!token){$('settings').click();return}busy=true;$('status').textContent='Synkar…';try{let remote=[];if(gist){let g=await api('/gists/'+gist);let f=g.files['stickyboard.json'];if(!f)throw Error('Gisten saknar stickyboard.json');if(f.truncated)throw Error('Gist-filen är för stor');remote=JSON.parse(f.content);if(!Array.isArray(remote))throw Error('Ogiltig Gist-fil')}let merged=merge(notes,remote);let body={files:{'stickyboard.json':{content:JSON.stringify(merged)}}};let result= gist?await api('/gists/'+gist,'PATCH',body):await api('/gists','POST',{...body,description:'Klister',public:false});gist=result.id;localStorage.setItem('stickyboard-gist',gist);notes=merge(notes,merged);save();render();$('status').textContent='Synkat med GitHub'}catch(e){$('status').textContent='Synk misslyckades: '+e.message}finally{busy=false}};
+$('sync').onclick=async()=>{await vaultReady;if(busy)return;if(!token){$('settings').click();return}busy=true;$('status').textContent='Synkar…';try{let remote=[];if(gist){let g=await api('/gists/'+gist);let f=g.files['stickyboard.json'];if(!f)throw Error('Gisten saknar stickyboard.json');if(f.truncated)throw Error('Gist-filen är för stor');remote=JSON.parse(f.content);if(!Array.isArray(remote))throw Error('Ogiltig Gist-fil')}let merged=merge(notes,remote);let body={files:{'stickyboard.json':{content:JSON.stringify(merged)}}};let result= gist?await api('/gists/'+gist,'PATCH',body):await api('/gists','POST',{...body,description:'Klister',public:false});gist=result.id;localStorage.setItem('stickyboard-gist',gist);notes=merge(notes,merged);save();render();$('status').textContent='Synkat med GitHub'}catch(e){$('status').textContent='Synk misslyckades: '+e.message}finally{busy=false}};
 $('export').onclick=()=>{let url=URL.createObjectURL(new Blob([JSON.stringify(notes,null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='stickyboard.json';a.click();URL.revokeObjectURL(url)};
 $('import').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data))throw Error();notes=merge(notes,data);save();render();$('status').textContent='Importerat';$('prefs').close()}catch{$('status').textContent='Kunde inte läsa filen'}};
 save();render();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
