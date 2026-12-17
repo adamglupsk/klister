@@ -59,3 +59,25 @@ header{justify-content:flex-end}
   .note .bar{justify-content:flex-end}
   .note .actions button[aria-label="Ta bort lapp"]{display:block}
 }
+
+/* Reference colour pairs */
+:root,html[data-look="1"]{--bg:#1a1aff;--fg:#ffee00;--drawer-bg:#ffee00;--drawer-fg:#1a1aff}
+html[data-look="2"]{--bg:#00d93a;--fg:#ff00c8;--drawer-bg:#ff00c8;--drawer-fg:#00d93a}
+html[data-look="3"]{--bg:#ff6a00;--fg:#969696;--drawer-bg:#969696;--drawer-fg:#ff6a00}
+html[data-look="4"]{--bg:#b100ff;--fg:#00f0ff;--drawer-bg:#00f0ff;--drawer-fg:#b100ff}
+html[data-look="5"]{--bg:#b5b5b5;--fg:#92501f;--drawer-bg:#92501f;--drawer-fg:#b5b5b5}
+html[data-look="7"]{--bg:#ff0000;--fg:#707070;--drawer-bg:#707070;--drawer-fg:#ff0000}
+:root,body,#board{background:var(--bg);color:var(--fg);font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:400;letter-spacing:-.005em}
+body,button,input,textarea,.context-menu{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:400}
+body,button,dialog,.context-menu,#status,.note textarea{text-transform:lowercase}
+header button,#add,#mobileNav button{color:var(--fg);font-weight:400;letter-spacing:-.035em;background:none;border:0;border-radius:0;box-shadow:none}
+#add{width:auto;height:auto;font-size:36px;line-height:1}
+#mobileNav button{width:auto;height:auto;font-size:21px}
+footer{color:var(--fg);background:none}
+dialog,.context-menu,.palette{background:var(--drawer-bg);color:var(--drawer-fg);border:0;border-radius:0}
+dialog h2{font-size:32px;font-weight:400;letter-spacing:-.035em}
+dialog button,.import,dialog input:not([type=file]){color:var(--drawer-fg);border-color:var(--drawer-fg);background:transparent}
+dialog .hint{color:var(--drawer-fg)}
+.context-item:hover,.context-item:focus{background:var(--drawer-fg);color:var(--drawer-bg)}
+.note textarea{letter-spacing:-.005em}
+@media(min-width:601px){header,#add{display:none!important}}

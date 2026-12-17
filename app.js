@@ -27,7 +27,7 @@ function render(){const b=$('board');b.replaceChildren();highest=Math.max(1,...n
 for(const n of visible){let el=document.createElement('article');el.className='note';el.dataset.id=n.id;el.style.setProperty('--ink',ink(n.color));Object.assign(el.style,{left:n.x+'px',top:n.y+'px',zIndex:n.z||1,background:n.color});if(n.w&&!single)el.style.width=n.w+'px';if(n.h&&!single)el.style.height=n.h+'px';
 let bar=document.createElement('div');bar.className='bar';bar.innerHTML='<span class="grip">⠿</span><div class="actions"></div>';let actions=bar.querySelector('.actions');
 function action(label,title,fn){let btn=document.createElement('button');btn.textContent=label;btn.title=title;btn.setAttribute('aria-label',title);btn.onclick=e=>{e.stopPropagation();fn()};actions.append(btn)}
-action('◉','Byt färg',()=>{let old=el.querySelector('.palette');if(old){old.remove();return}let p=document.createElement('div');p.className='palette';for(let c of colors){let s=document.createElement('button');s.style.background=c;s.title=c;s.onclick=()=>{n.color=c;el.style.background=c;el.style.setProperty('--ink',ink(c));p.remove();change(n)};p.append(s)}el.append(p)});
+action('färg','Byt färg',()=>{let old=el.querySelector('.palette');if(old){old.remove();return}let p=document.createElement('div');p.className='palette';for(let c of colors){let s=document.createElement('button');s.style.background=c;s.title=c;s.onclick=()=>{n.color=c;el.style.background=c;el.style.setProperty('--ink',ink(c));p.remove();change(n)};p.append(s)}el.append(p)});
 
 action('×','Ta bort lapp',()=>{n.deleted=true;change(n);render();$('status').textContent='Lapp borttagen · ångra';$('status').style.cursor='pointer';$('status').onclick=()=>{n.deleted=false;change(n);render();$('status').onclick=null}});
 let area=document.createElement('textarea');area.value=n.text;area.placeholder='Skriv en anteckning…';area.setAttribute('aria-label','Anteckning');area.oninput=()=>{n.text=area.value;change(n)};
@@ -56,7 +56,7 @@ $('board').addEventListener('contextmenu',e=>{
       n.color=c;noteEl.style.background=c;noteEl.style.setProperty('--ink',ink(c));change(n)
     });
   }else{
-    contextItem(menu,'Ny lapp',create);contextItem(menu,'Synka',()=>syncNow(false));
+    contextItem(menu,'add',create);contextItem(menu,'Synka',()=>syncNow(false));
     contextItem(menu,'Inställningar',()=>$('settings').click());
   }
   document.body.append(menu);contextMenu=menu;
