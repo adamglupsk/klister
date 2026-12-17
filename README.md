@@ -1,4 +1,4 @@
-# StickyBoard
+# Klister
 
 En liten lapptavla för Mac och mobil. Lappar kan flyttas, ändra färg, storlek och öppnas i egna webbläsarfönster. Ändringar sparas lokalt i webbläsaren.
 
@@ -10,7 +10,7 @@ En liten lapptavla för Mac och mobil. Lappar kan flyttas, ändra färg, storlek
 
 1. Lägg filerna i ett GitHub-repo, inklusive den dolda mappen .github.
 2. Välj Settings → Pages → Build and deployment → GitHub Actions.
-3. Kör arbetsflödet Deploy StickyBoard under Actions, eller pusha till main.
+3. Kör arbetsflödet Deploy Klister under Actions, eller pusha till main.
 4. Öppna adressen som visas efter publicering. På iPhone kan du välja Dela → Lägg till på hemskärmen i Safari.
 
 ## Synk
