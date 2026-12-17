@@ -28,3 +28,6 @@ dialog button,.import,dialog input:not([type=file]){border-radius:0;background:t
 .note,.note textarea,.actions button{color:#211526}
 
 .remember{display:flex;align-items:center;gap:8px}.remember input{margin:0}
+
+header{justify-content:flex-end}
+#count{display:none}

@@ -6,9 +6,9 @@ try{notes=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
 const single=new URLSearchParams(location.search).get('note');
 if(single)document.body.classList.add('single');
 const stamp=()=>Date.now();
-function save(){localStorage.setItem(key,JSON.stringify(notes));$('status').textContent='Sparat lokalt';$('count').textContent=notes.filter(n=>!n.deleted).length+' lappar'}
-function change(n){n.updated=Math.max(stamp(),(n.updated||0)+1);save()}
-function create(){let i=notes.filter(n=>!n.deleted).length;let width=innerWidth<600?175:220;let n={id:crypto.randomUUID(),text:'',color:colors[i%colors.length],x:Math.max(8,Math.min(innerWidth-width-8,20+(i*53)%Math.max(30,innerWidth-width-30))),y:85+(i*47)%Math.max(80,innerHeight-280),z:++highest,updated:stamp()};notes.push(n);save();render();document.querySelector('[data-id="'+n.id+'"] textarea')?.focus()}
+function save(){localStorage.setItem(key,JSON.stringify(notes));$('status').textContent='Sparat lokalt'}
+function change(n){n.updated=Math.max(stamp(),(n.updated||0)+1);save();scheduleSync()}
+function create(){let i=notes.filter(n=>!n.deleted).length;let width=innerWidth<600?175:220;let n={id:crypto.randomUUID(),text:'',color:colors[i%colors.length],x:Math.max(8,Math.min(innerWidth-width-8,20+(i*53)%Math.max(30,innerWidth-width-30))),y:85+(i*47)%Math.max(80,innerHeight-280),z:++highest,updated:stamp()};notes.push(n);save();scheduleSync();render();document.querySelector('[data-id="'+n.id+'"] textarea')?.focus()}
 function render(){const b=$('board');b.replaceChildren();highest=Math.max(1,...notes.map(n=>n.z||1));let visible=notes.filter(n=>!n.deleted&&(!single||n.id===single));if(single&&!visible.length){b.textContent='Lappen finns inte på den här enheten.';return}
 for(const n of visible){let el=document.createElement('article');el.className='note';el.dataset.id=n.id;Object.assign(el.style,{left:n.x+'px',top:n.y+'px',zIndex:n.z||1,background:n.color});if(n.w&&!single)el.style.width=n.w+'px';if(n.h&&!single)el.style.height=n.h+'px';
 let bar=document.createElement('div');bar.className='bar';bar.innerHTML='<span class="grip">⠿</span><div class="actions"></div>';let actions=bar.querySelector('.actions');
@@ -60,11 +60,20 @@ $('savePrefs').onclick=async()=>{
     alert('Webbläsaren kunde inte spara token. Avmarkera Kom ihåg och försök igen.');return
   }
   token=nextToken;gist=nextGist;$('gist').setCustomValidity('');
-  localStorage.setItem('stickyboard-gist',gist);$('prefs').close();$('status').textContent='Inställningar sparade';
+  localStorage.setItem('stickyboard-gist',gist);$('prefs').close();$('status').textContent='Inställningar sparade';if(token&&gist)scheduleSync();
 };
 $('gist').oninput=()=>$('gist').setCustomValidity('');
 async function api(path,method='GET',body){let r=await fetch('https://api.github.com'+path,{method,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error('GitHub svarade '+r.status);return r.json()}
-$('sync').onclick=async()=>{await vaultReady;if(busy)return;if(!token){$('settings').click();return}busy=true;$('status').textContent='Synkar…';try{let remote=[];if(gist){let g=await api('/gists/'+gist);let f=g.files['stickyboard.json'];if(!f)throw Error('Gisten saknar stickyboard.json');if(f.truncated)throw Error('Gist-filen är för stor');remote=JSON.parse(f.content);if(!Array.isArray(remote))throw Error('Ogiltig Gist-fil')}let merged=merge(notes,remote);let body={files:{'stickyboard.json':{content:JSON.stringify(merged)}}};let result= gist?await api('/gists/'+gist,'PATCH',body):await api('/gists','POST',{...body,description:'Klister',public:false});gist=result.id;localStorage.setItem('stickyboard-gist',gist);notes=merge(notes,merged);save();render();$('status').textContent='Synkat med GitHub'}catch(e){$('status').textContent='Synk misslyckades: '+e.message}finally{busy=false}};
+function canonical(list){return JSON.stringify(list.map(n=>Object.fromEntries(Object.entries(n).sort(([a],[b])=>a.localeCompare(b)))).sort((a,b)=>a.id.localeCompare(b.id)))}
+async function syncNow(quiet=false){await vaultReady;if(busy)return;if(!token){if(!quiet)$('settings').click();return}if(quiet&&!gist)return;busy=true;$('status').textContent='Synkar…';try{let remote=[];if(gist){let g=await api('/gists/'+gist);let f=g.files['stickyboard.json'];if(!f)throw Error('Gisten saknar stickyboard.json');if(f.truncated)throw Error('Gist-filen är för stor');remote=JSON.parse(f.content);if(!Array.isArray(remote))throw Error('Ogiltig Gist-fil')}let merged=merge(notes,remote);let body={files:{'stickyboard.json':{content:JSON.stringify(merged)}}};if(!gist||canonical(merged)!==canonical(remote)){let result=gist?await api('/gists/'+gist,'PATCH',body):await api('/gists','POST',{...body,description:'Klister',public:false});gist=result.id;localStorage.setItem('stickyboard-gist',gist)}let before=canonical(notes);notes=merge(notes,merged);save();if(before!==canonical(notes)){let active=document.activeElement, id=active?.closest('.note')?.dataset.id, start=active?.selectionStart, end=active?.selectionEnd;render();if(id){let area=[...document.querySelectorAll('.note')].find(el=>el.dataset.id===id)?.querySelector('textarea');if(area){area.focus();area.setSelectionRange(start,end)}}}$('status').textContent='Synkat med GitHub'}catch(e){$('status').textContent='Synk misslyckades: '+e.message}finally{busy=false}}
+$('sync').onclick=()=>syncNow(false);
+let syncTimeout;
+function scheduleSync(){clearTimeout(syncTimeout);syncTimeout=setTimeout(()=>{if(busy){scheduleSync();return}syncNow(true)},2000)}
+setInterval(()=>syncNow(true),60000);
+window.addEventListener('focus',()=>syncNow(true));
+window.addEventListener('online',()=>syncNow(true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow(true)});
+vaultReady.then(()=>{if(token&&gist)syncNow(true)});
 $('export').onclick=()=>{let url=URL.createObjectURL(new Blob([JSON.stringify(notes,null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='stickyboard.json';a.click();URL.revokeObjectURL(url)};
-$('import').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data))throw Error();notes=merge(notes,data);save();render();$('status').textContent='Importerat';$('prefs').close()}catch{$('status').textContent='Kunde inte läsa filen'}};
+$('import').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data))throw Error();notes=merge(notes,data);save();scheduleSync();render();$('status').textContent='Importerat';$('prefs').close()}catch{$('status').textContent='Kunde inte läsa filen'}};
 save();render();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
