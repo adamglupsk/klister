@@ -1,3 +1,28 @@
 *{box-sizing:border-box}body{margin:0;color:#f1f3f6;font-family:system-ui,-apple-system,sans-serif;background:#263447;min-height:100dvh}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;z-index:5;pointer-events:none}header{top:0;padding:16px 22px;background:linear-gradient(#263447ee,transparent)}header>*{pointer-events:auto}.brand,.tools{display:flex;align-items:center;gap:10px}.brand strong{font-size:19px;letter-spacing:-.6px}.logo{background:#ffdf75;color:#44380f;border-radius:8px;padding:3px 8px;font-size:23px}button{font:inherit;cursor:pointer;border:1px solid #ffffff36;border-radius:10px;background:#ffffff16;color:inherit;padding:8px 13px}button:hover{filter:brightness(1.13)}#board{position:relative;min-height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#b1a28e 0%,#776e68 26%,#46576e 58%,#263447 100%);background-attachment:fixed}.note{position:absolute;width:220px;height:190px;color:#29251f;box-shadow:0 6px 16px #10162065,0 1px 2px #0005;border-radius:3px;display:flex;flex-direction:column;overflow:hidden;resize:both;min-width:145px;min-height:110px}.bar{height:30px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;background:#0000000e;cursor:grab;touch-action:none;padding:0 7px}.grip{opacity:.55;font-size:13px;letter-spacing:2px}.actions{display:flex;gap:2px}.actions button{color:inherit;border:0;background:transparent;padding:2px 6px;border-radius:4px;font-size:15px}.note textarea{width:100%;flex:1;min-height:0;resize:none;background:transparent;border:0;outline:none;color:inherit;padding:10px 12px;font:15px/1.45 system-ui,-apple-system,sans-serif}.note:focus-within{box-shadow:0 8px 22px #10162080}.palette{position:absolute;top:30px;right:4px;background:#fff;border-radius:8px;padding:6px;display:flex;gap:4px;box-shadow:0 2px 8px #0004}.palette button{width:22px;height:22px;border:1px solid #0003;border-radius:50%;padding:0}#add{position:fixed;bottom:30px;left:22px;z-index:6;border:0;border-radius:50%;width:54px;height:54px;background:#ffe69a;color:#403518;font-size:34px;line-height:1;box-shadow:0 4px 14px #0005;padding:0}footer{bottom:0;padding:10px 18px 10px 90px;font-size:12px;color:#eee9;background:linear-gradient(transparent,#26344799)}dialog{width:min(440px,92vw);border:0;border-radius:18px;background:#f8f6f1;color:#282828;padding:24px;box-shadow:0 12px 50px #0005}dialog::backdrop{background:#0007}dialog h2{margin:0}dialog p{font-size:14px;line-height:1.45}dialog label{display:block;font-size:13px;margin:12px 0}dialog input:not([type=file]){display:block;width:100%;padding:10px;border:1px solid #bbb;border-radius:8px;margin-top:5px;font:inherit}dialog button,.import{color:#282828;border:1px solid #aaa;background:#fff}.hint{color:#75552b}.import{display:inline-block;padding:8px 12px;border-radius:8px;cursor:pointer}.import input{display:none}.single header,.single footer,.single #add{display:none}.single #board{background:transparent}.single .note{left:0!important;top:0!important;width:100%!important;height:100dvh!important;resize:none;box-shadow:none}.single .grip{visibility:hidden}.single .bar{cursor:default}
 @media(max-width:600px){header{padding:12px}.brand strong{font-size:17px}.note{width:175px;height:155px}.note textarea{font-size:14px}#add{left:14px;bottom:22px}}
 #board{isolation:isolate}#status{pointer-events:auto}
+/* Klister */
+:root{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#815432;background:#b4b4b4}
+body,#board{background:#b4b4b4;color:#815432;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+header{background:none;padding:22px 30px}
+.brand strong{font-size:38px;letter-spacing:-2.3px;font-weight:400;text-transform:lowercase}
+.logo{display:none}.tools{gap:20px}
+button{border:0;border-radius:0;background:none;color:inherit;padding:0;font:inherit}
+.tools button{font-size:23px}
+#board{background:#b4b4b4}
+.note{border-radius:0;box-shadow:0 2px 6px #49352535;color:#69452e}
+.note:focus-within{box-shadow:0 3px 9px #49352550}
+.bar{background:transparent;height:24px;padding:0 5px}
+.actions button{color:#69452e;border-radius:0;font-size:14px}
+.note textarea{font:16px/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif;color:#69452e;padding:5px 10px 12px}
+#add{background:none;box-shadow:none;border:0;border-radius:0;color:#815432;font:400 44px/1 "Helvetica Neue",Helvetica,Arial,sans-serif;left:25px;bottom:28px;width:42px;height:42px}
+footer{background:none;color:#815432;font-size:14px;padding:12px 25px 12px 90px}
+dialog{background:#c9c6c1;color:#69452e;border-radius:0;box-shadow:0 3px 14px #49352544}
+dialog h2{font-weight:400;letter-spacing:-1px}
+dialog button,.import,dialog input:not([type=file]){border-radius:0;background:transparent;color:#69452e;border:1px solid #81543266;padding:8px}
+.palette{border-radius:0;background:#c9c6c1}
+.palette button{border-radius:0}
+.single .note{box-shadow:none}
+@media(max-width:600px){header{padding:16px}.brand strong{font-size:30px}.tools button{font-size:19px}#add{left:12px;bottom:20px}}
+
+.note{background-image:linear-gradient(#bcb1a244,#bcb1a244)}
